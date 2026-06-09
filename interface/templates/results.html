@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Wyniki — {{ job.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('job_detail', job_id=job.job_id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0">Wyniki: {{ job.name }}</h4>
+</div>
+
+{# ── Summary cards ── #}
+<div class="row g-3 mb-4">
+  {% set groups = [
+    ('Strony', summary.pages, 'bi-file-earmark-text', 'secondary'),
+    ('Emaile', summary.emails, 'bi-envelope-fill', 'primary'),
+    ('Telefony', summary.phones, 'bi-telephone-fill', 'success'),
+    ('Adresy', summary.addresses, 'bi-geo-alt-fill', 'warning'),
+  ] %}
+  {% for label, count, icon, color in groups %}
+  <div class="col-6 col-md-3">
+    <div class="card text-center">
+      <div class="card-body py-3">
+        <i class="bi {{ icon }} text-{{ color }} fs-3"></i>
+        <div class="display-6 fw-bold mt-1">{{ count }}</div>
+        <div class="text-muted small">{{ label }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Aggregated data tables ── #}
+{% set all_emails = [] %}
+{% set all_phones = [] %}
+{% set all_addresses = [] %}
+{% set all_socials = {} %}
+
+{% for r in results %}
+  {% for e in r.emails or [] %}{% if all_emails.append(e) %}{% endif %}{% endfor %}
+  {% for p in r.phones or [] %}{% if all_phones.append(p) %}{% endif %}{% endfor %}
+  {% for a in r.addresses or [] %}{% if all_addresses.append(a) %}{% endif %}{% endfor %}
+  {% for platform, links in (r.social_media or {}).items() %}
+    {% if platform not in all_socials %}{% if all_socials.update({platform: []}) %}{% endif %}{% endif %}
+    {% for l in links %}{% if l not in all_socials[platform] %}{% if all_socials[platform].append(l) %}{% endif %}{% endif %}{% endfor %}
+  {% endfor %}
+{% endfor %}
+
+{# Deduplicate in-template using a trick: convert to set via select unique #}
+
+<div class="row g-3 mb-4">
+  {# Emails #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-envelope text-primary me-2"></i>Adresy e-mail</div>
+      <div class="card-body p-0">
+        {% set unique_emails = all_emails | unique | list %}
+        {% if unique_emails %}
+        <div class="list-group list-group-flush" style="max-height:250px;overflow-y:auto">
+          {% for email in unique_emails | sort %}
+          <div class="list-group-item list-group-item-action py-1 px-3 font-monospace small">
+            <i class="bi bi-envelope me-1 text-primary"></i>
+            <a href="mailto:{{ email }}">{{ email }}</a>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-muted p-3 mb-0">Nie znaleziono</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Phones #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-telephone text-success me-2"></i>Numery telefonów</div>
+      <div class="card-body p-0">
+        {% set unique_phones = all_phones | unique | list %}
+        {% if unique_phones %}
+        <div class="list-group list-group-flush" style="max-height:250px;overflow-y:auto">
+          {% for phone in unique_phones | sort %}
+          <div class="list-group-item py-1 px-3 font-monospace small">
+            <i class="bi bi-telephone me-1 text-success"></i>{{ phone }}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-muted p-3 mb-0">Nie znaleziono</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Addresses #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-geo-alt text-warning me-2"></i>Adresy korespondencyjne</div>
+      <div class="card-body p-0">
+        {% set unique_addrs = all_addresses | unique | list %}
+        {% if unique_addrs %}
+        <div class="list-group list-group-flush" style="max-height:250px;overflow-y:auto">
+          {% for addr in unique_addrs %}
+          <div class="list-group-item py-2 px-3 small">
+            <i class="bi bi-geo-alt me-1 text-warning"></i>{{ addr[:200] }}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-muted p-3 mb-0">Nie znaleziono</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Social media #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-share text-info me-2"></i>Social media</div>
+      <div class="card-body p-0">
+        {% if all_socials %}
+        <div class="list-group list-group-flush" style="max-height:250px;overflow-y:auto">
+          {% for platform, links in all_socials.items() %}
+            {% for link in links | unique %}
+            <div class="list-group-item py-1 px-3 small">
+              <i class="bi bi-{{ platform if platform in ['facebook','twitter','instagram','youtube','github','linkedin','tiktok'] else 'link' }} me-1 text-info"></i>
+              <span class="text-muted me-1">{{ platform }}:</span>
+              <a href="{{ link }}" target="_blank" rel="noopener">{{ link[:60] }}{% if link | length > 60 %}…{% endif %}</a>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-muted p-3 mb-0">Nie znaleziono</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Per-page breakdown ── #}
+<h5 class="mb-3"><i class="bi bi-file-earmark-code me-2"></i>Szczegóły per strona</h5>
+{% for r in results %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <a href="{{ r.url }}" target="_blank" rel="noopener" class="text-truncate me-2" style="max-width:70%">
+      {{ r.title or r.url }}
+    </a>
+    <small class="text-muted text-nowrap">{{ r.scraped_at | fmt_dt }}</small>
+  </div>
+  {% if r.error %}
+  <div class="card-body">
+    <span class="badge bg-danger">Błąd: {{ r.error }}</span>
+  </div>
+  {% else %}
+  <div class="card-body py-2">
+    <div class="row g-1 text-center">
+      <div class="col">
+        <span class="badge bg-primary">{{ (r.emails or []) | length }} email</span>
+      </div>
+      <div class="col">
+        <span class="badge bg-success">{{ (r.phones or []) | length }} tel.</span>
+      </div>
+      <div class="col">
+        <span class="badge bg-warning text-dark">{{ (r.addresses or []) | length }} adres</span>
+      </div>
+      <div class="col">
+        <span class="badge bg-info text-dark">{{ (r.social_media or {}) | length }} social</span>
+      </div>
+      <div class="col">
+        <span class="badge bg-secondary">
+          {{ ((r.links or {}).get('internal', []) | length) + ((r.links or {}).get('external', []) | length) }} linki
+        </span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

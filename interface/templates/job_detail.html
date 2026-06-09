@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Zadanie {{ job.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="mb-0">{{ job.name }}</h4>
+  {% set s = job.status %}
+  {% if s == 'completed' %}
+    <span class="badge bg-success">{{ s }}</span>
+  {% elif s == 'running' %}
+    <span class="badge bg-primary">
+      <span class="spinner-border spinner-border-sm me-1" style="width:.6rem;height:.6rem"></span>{{ s }}
+    </span>
+  {% elif s == 'failed' %}
+    <span class="badge bg-danger">{{ s }}</span>
+  {% else %}
+    <span class="badge bg-secondary">{{ s }}</span>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-primary">{{ job.urls | length }}</div>
+        <div class="text-muted small">URL-e</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <div class="display-6 fw-bold text-success">{{ job.worker_count }}</div>
+        <div class="text-muted small">Procesy robocze</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        {% set prog = job.progress %}
+        <div class="display-6 fw-bold">
+          {{ prog.processed if prog else 0 }}/{{ prog.total if prog else 0 }}
+        </div>
+        <div class="text-muted small">Postęp</div>
+        {% if prog and prog.total %}
+        <div class="progress mt-1" style="height:4px">
+          <div class="progress-bar" style="width:{{ (prog.processed / prog.total * 100) | int }}%"></div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <div class="small text-muted">Utworzono</div>
+        <div class="small fw-semibold">{{ job.created_at | fmt_dt }}</div>
+        {% if job.completed_at %}
+        <div class="small text-muted mt-1">Ukończono</div>
+        <div class="small fw-semibold">{{ job.completed_at | fmt_dt }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if job.error %}
+<div class="alert alert-danger"><i class="bi bi-x-circle me-1"></i>{{ job.error }}</div>
+{% endif %}
+
+{% if job.status == 'completed' %}
+<a href="{{ url_for('job_results', job_id=job.job_id) }}" class="btn btn-success">
+  <i class="bi bi-table me-1"></i>Pokaż wyniki scrapowania
+</a>
+{% endif %}
+
+<div class="card mt-4">
+  <div class="card-header">Scrapowane URL-e</div>
+  <div class="card-body p-0">
+    <pre class="data-block m-0">{{ job.urls | join('\n') }}</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const status = "{{ job.status }}";
+  if (status === "running" || status === "pending") {
+    setTimeout(() => location.reload(), 2500);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Nowe zadanie{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-plus-circle me-2"></i>Nowe zadanie scrapowania
+      </div>
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nazwa zadania</label>
+            <input type="text" name="name" class="form-control"
+                   placeholder="np. Firmy budowlane"
+                   value="{{ name | default('') }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">URL-e do scrapowania</label>
+            <textarea name="urls" class="form-control font-monospace" rows="8"
+                      placeholder="https://example.com&#10;https://example.org&#10;https://example.net"
+                      >{{ urls | default('') }}</textarea>
+            <div class="form-text">Jeden URL na linię. Musi zaczynać się od http:// lub https://</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Liczba procesów roboczych</label>
+            <input type="number" name="worker_count" class="form-control"
+                   placeholder="auto (cpu count)" min="1" max="32" style="max-width:200px">
+            <div class="form-text">
+              Zostaw puste, aby użyć tylu procesów ile rdzeni CPU.
+              Więcej procesów = szybsze scrapowanie wielu stron.
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-play-fill me-1"></i>Uruchom zadanie
+          </button>
+          <a href="{{ url_for('index') }}" class="btn btn-outline-secondary ms-2">Anuluj</a>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header text-muted" style="font-size:.85rem">
+        <i class="bi bi-info-circle me-1"></i>Wyodrębnianie danych
+      </div>
+      <div class="card-body">
+        <div class="row g-2 text-center">
+          <div class="col">
+            <span class="badge bg-primary rounded-pill px-3 py-2">
+              <i class="bi bi-envelope me-1"></i>Adresy email
+            </span>
+          </div>
+          <div class="col">
+            <span class="badge bg-success rounded-pill px-3 py-2">
+              <i class="bi bi-telephone me-1"></i>Telefony
+            </span>
+          </div>
+          <div class="col">
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+              <i class="bi bi-geo-alt me-1"></i>Adresy pocztowe
+            </span>
+          </div>
+          <div class="col">
+            <span class="badge bg-info text-dark rounded-pill px-3 py-2">
+              <i class="bi bi-share me-1"></i>Social media
+            </span>
+          </div>
+          <div class="col">
+            <span class="badge bg-secondary rounded-pill px-3 py-2">
+              <i class="bi bi-link-45deg me-1"></i>Linki
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

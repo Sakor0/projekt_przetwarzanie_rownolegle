@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Zadania{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0"><i class="bi bi-list-task me-2"></i>Zadania scrapowania</h4>
+  <a href="{{ url_for('new_job') }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i>Nowe zadanie
+  </a>
+</div>
+
+{% if error %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
+{% endif %}
+
+{% if not jobs %}
+  <div class="card">
+    <div class="card-body text-center text-muted py-5">
+      <i class="bi bi-inbox display-4"></i>
+      <p class="mt-3">Brak zadań. <a href="{{ url_for('new_job') }}">Utwórz pierwsze</a>.</p>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Nazwa</th>
+            <th>Status</th>
+            <th>URL-e</th>
+            <th>Procesy</th>
+            <th>Postęp</th>
+            <th>Utworzono</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+          <tr>
+            <td><a href="{{ url_for('job_detail', job_id=job.job_id) }}">{{ job.name }}</a></td>
+            <td>
+              {% set s = job.status %}
+              {% if s == 'completed' %}
+                <span class="badge bg-success status-badge">{{ s }}</span>
+              {% elif s == 'running' %}
+                <span class="badge bg-primary status-badge">
+                  <span class="spinner-border spinner-border-sm me-1" style="width:.6rem;height:.6rem"></span>{{ s }}
+                </span>
+              {% elif s == 'failed' %}
+                <span class="badge bg-danger status-badge">{{ s }}</span>
+              {% else %}
+                <span class="badge bg-secondary status-badge">{{ s }}</span>
+              {% endif %}
+            </td>
+            <td>{{ job.urls | length }}</td>
+            <td>{{ job.worker_count }}</td>
+            <td>
+              {% set prog = job.progress %}
+              {% if prog %}
+                <div class="progress" style="min-width:80px;height:6px">
+                  <div class="progress-bar" style="width:{{ (prog.processed / prog.total * 100) | int if prog.total else 0 }}%"></div>
+                </div>
+                <small class="text-muted">{{ prog.processed }}/{{ prog.total }}</small>
+              {% endif %}
+            </td>
+            <td><small class="text-muted">{{ job.created_at | fmt_dt }}</small></td>
+            <td>
+              <a href="{{ url_for('job_results', job_id=job.job_id) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-table"></i> Wyniki
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Auto-refresh if any job is running or pending
+  const hasActive = {{ jobs | selectattr('status', 'in', ['running', 'pending']) | list | length }};
+  if (hasActive > 0) {
+    setTimeout(() => location.reload(), 3000);
+  }
+</script>
+{% endblock %}

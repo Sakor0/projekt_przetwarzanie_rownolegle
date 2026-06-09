@@ -1,0 +1,80 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────
+# Distributed Scraper — 3 containers
+#
+#   mongo     : MongoDB 7 data store
+#   engine    : Scraping engine (multiprocessing + asyncio)
+#   interface : Flask web UI
+# ─────────────────────────────────────────────────────────────
+
+services:
+
+  # ── 1. Database ──────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    container_name: scraper_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: scraper
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
+    ports:
+      - "27017:27017"          # expose for local dev / Compass
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── 2. Engine ────────────────────────────────────────────────
+  engine:
+    build: ./engine
+    container_name: scraper_engine
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017/scraper
+      ENGINE_PORT: 5001
+      FETCH_TIMEOUT: 15
+      MAX_CONCURRENCY: 20
+    # share the host's process namespace so workers can fork properly
+    # (not needed on Linux by default, safe to remove if issues arise)
+    ports:
+      - "5001:5001"            # expose for debugging / curl
+    # Give the engine access to all CPU cores
+    deploy:
+      resources:
+        limits:
+          cpus: "0"            # 0 = no limit
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── 3. Interface ─────────────────────────────────────────────
+  interface:
+    build: ./interface
+    container_name: scraper_interface
+    restart: unless-stopped
+    depends_on:
+      engine:
+        condition: service_healthy
+    environment:
+      ENGINE_URL: http://engine:5001
+      INTERFACE_PORT: 5000
+      SECRET_KEY: ${SECRET_KEY:-supersecret-change-in-production}
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo_data:
