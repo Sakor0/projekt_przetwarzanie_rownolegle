@@ -1,11 +1,12 @@
 version: "3.9"
 
 # ─────────────────────────────────────────────────────────────
-# Distributed Scraper — 3 containers
+# Distributed Scraper — 4 containers
 #
-#   mongo     : MongoDB 7 data store
-#   engine    : Scraping engine (multiprocessing + asyncio)
-#   interface : Flask web UI
+#   mongo        : MongoDB 7 data store
+#   engine       : Scraping engine (multiprocessing + asyncio)
+#   interface    : Flask web UI
+#   mongo-express: Web-based MongoDB admin UI (port 8081)
 # ─────────────────────────────────────────────────────────────
 
 services:
@@ -75,6 +76,22 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+
+  # ── 4. Mongo Express (web UI dla MongoDB) ────────────────────
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: scraper_mongo_express
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongo
+      ME_CONFIG_MONGODB_PORT: 27017
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+    ports:
+      - "8081:8081"
 
 volumes:
   mongo_data:
